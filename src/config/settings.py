@@ -27,6 +27,16 @@ class JwtConfig:
 jwt_config = JwtConfig()
 
 
+@dataclass(frozen=True)
+class PasswordConfig:
+    # 32 ASCII characters: project name + BLAKE marker + random suffix.
+    # This is a public domain-separation salt, not a secret key.
+    project_salt: str = "StockMarketBLAKEpajfVdNklPS8T6f9"
+
+
+password_config = PasswordConfig()
+
+
 def validate_runtime_config() -> None:
     """Validate secrets that must be supplied by the deployment environment."""
     if not jwt_config.secret:

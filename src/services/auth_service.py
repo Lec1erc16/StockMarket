@@ -2,12 +2,13 @@
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import hashlib
 import bcrypt
 from jose import JWTError, jwt
 
 from src.dao import UserDao, get_connection
 from src.models import User, UserRole, UserStatus
-from src.config.settings import app_config, jwt_config
+from src.config.settings import app_config, jwt_config, password_config
 
 
 class AuthError(Exception):
@@ -21,6 +22,17 @@ class AuthResult:
 
 
 class AuthService:
+    @staticmethod
+    def _prepare_password(password: str) -> bytes:
+        """Domain-separate a password with BLAKE2b before bcrypt hashing."""
+        if not password:
+            raise AuthError("密码不能为空")
+        return hashlib.blake2b(
+            password.encode("utf-8"),
+            key=password_config.project_salt.encode("ascii"),
+            digest_size=32,
+        ).hexdigest().encode("ascii")
+
     @staticmethod
     def issue_token(user: User) -> str:
         """Issue a signed JWT access token for an authenticated user."""
@@ -55,16 +67,23 @@ class AuthService:
     def register(username: str, password: str, role: UserRole = UserRole.USER) -> User:
         if not username or not password:
             raise AuthError("用户名和密码不能为空")
-        if len(password.encode("utf-8")) > 72:
-            raise AuthError("密码 UTF-8 编码后不能超过 72 字节")
+        if len(password) > 128:
+            raise AuthError("密码不能超过 128 个字符")
         conn = get_connection()
         try:
             dao = UserDao(conn)
             if dao.find_by_username(username):
                 raise AuthError("用户名已存在")
             salt = bcrypt.gensalt()
-            pwd_hash = bcrypt.hashpw(password.encode(), salt).decode()
-            uid = dao.create(username, pwd_hash, salt.decode(), role, app_config.init_cash)
+            prepared = AuthService._prepare_password(password)
+            pwd_hash = bcrypt.hashpw(prepared, salt).decode()
+            uid = dao.create(
+                username,
+                pwd_hash,
+                password_config.project_salt,
+                role,
+                app_config.init_cash,
+            )
             user = dao.find_by_id(uid)
             return user
         finally:
@@ -79,7 +98,8 @@ class AuthService:
             conn.close()
         if not user:
             raise AuthError("用户不存在")
-        if not bcrypt.checkpw(password.encode(), user.pwd_hash.encode()):
+        prepared = AuthService._prepare_password(password)
+        if not bcrypt.checkpw(prepared, user.pwd_hash.encode()):
             raise AuthError("密码错误")
         if user.status is UserStatus.DISABLED:
             raise AuthError("账户已被注销")
