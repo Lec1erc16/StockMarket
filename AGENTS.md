@@ -3,26 +3,27 @@
 > 本文件用于让 AI 助手（及新成员）快速了解项目约定，遵循后方可改代码。
 
 ## 项目概述
-StockMarket 是一个股票交易模拟器（Python + MySQL + Tkinter），分 v1.0 现金交易与 v2.0 负债系统两阶段。v1.0 已预留 v2.0 扩展点，**改动时务必保持扩展点契约不被破坏**。
+StockMarket 是一个 Web 股票交易模拟器（FastAPI + MySQL，前端规划为 Vue 3 + Element Plus + Nginx），分 v1.0 现金交易与 v2.0 负债系统两阶段。v1.0 已预留 v2.0 扩展点，**改动时务必保持扩展点契约不被破坏**。
 
 ## 目录结构
 ```
 src/
-  gui/        Tkinter 界面（仅调用 services）
+  api/        FastAPI 表现层（REST、JWT、WebSocket、Pydantic schemas）
   services/   业务逻辑（含 v2.0 扩展点：AssetCalculator/LiquidationPolicy/close_hooks）
   dao/        数据访问（pymysql 仓储）
   models/     数据实体（DTO，仅承载数据）
   config/    配置
   utils/     工具
 tests/       单元测试
-docs/        文档（需求/架构/数据库/分工/金融知识手册）
+docs/        文档（需求/架构/接口/数据库/分工/金融知识手册）
 main.py      入口
 ```
 
 ## 分层规则（强制）
-- GUI 层禁止直接 import dao / 操作数据库，只调 services。
+- API routers 禁止编写 SQL；通过 services 执行业务，通过 deps/dao 读取纯查询数据。
 - services 层通过 dao 访问数据库，不感知 SQL 细节。
 - models 层无业务逻辑、无数据库访问。
+- API 契约使用 `src/api/schemas/` 中的 Pydantic 模型，不直接返回密码哈希、salt 等内部字段。
 
 ## 金融精度（强制）
 - 金额一律使用 `Decimal`，**禁止 float 参与资金运算**。
@@ -40,8 +41,10 @@ main.py      入口
 ## 编码规范
 - Python 3.10+ 语法（`X | None` 类型注解）。
 - 不加无意义注释；公共接口写 docstring。
-- 异常：services 层抛业务异常，GUI 层捕获并弹窗，禁止吞没。
-- 行情线程与 UI 通过 `queue.Queue` 通信，**禁止跨线程直接操作 Tk 控件**。
+- 异常：services 层抛业务异常，API 层转换为统一 HTTP 错误响应，禁止吞没。
+- 行情线程通过 `event_callback` 与 WebSocket Hub 通信；跨线程进入 asyncio 必须使用线程安全调度。
+- JWT 密钥必须从 `STOCKMARKET_JWT_SECRET` 读取，禁止硬编码或提交 `.env`。
+- 开发期允许跨域；生产期必须配置明确来源并通过 Nginx 使用 HTTPS/WSS。
 
 ## 测试要求
 核心纯逻辑必须有单元测试：

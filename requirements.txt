@@ -1,7 +1,12 @@
 # StockMarket 运行依赖
-PyMySQL>=1.1.0
+# Web 后端框架
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+# JWT 认证
+python-jose[cryptography]>=3.3.0
 bcrypt>=4.1.0
-# GUI 与绘图（matplotlib 嵌入 Tkinter 画 K 线/分时）
-matplotlib>=3.7.0
+# 数据库
+PyMySQL>=1.1.0
 # 测试
 pytest>=7.4.0
+httpx>=0.27.0

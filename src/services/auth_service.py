@@ -1,12 +1,13 @@
-"""账户认证服务。"""
+"""账户认证服务 + JWT 签发/校验。"""
 
 from dataclasses import dataclass
-
+from datetime import datetime, timedelta, timezone
 import bcrypt
+from jose import JWTError, jwt
 
 from src.dao import UserDao, get_connection
 from src.models import User, UserRole, UserStatus
-from src.config.settings import app_config
+from src.config.settings import app_config, jwt_config
 
 
 class AuthError(Exception):
@@ -21,9 +22,41 @@ class AuthResult:
 
 class AuthService:
     @staticmethod
+    def issue_token(user: User) -> str:
+        """Issue a signed JWT access token for an authenticated user."""
+        if not jwt_config.secret:
+            raise AuthError("JWT 密钥未配置")
+        now = datetime.now(timezone.utc)
+        payload = {
+            "sub": str(user.id),
+            "role": user.role.value,
+            "iat": now,
+            "exp": now + timedelta(hours=jwt_config.expire_hours),
+        }
+        return jwt.encode(payload, jwt_config.secret, algorithm=jwt_config.algorithm)
+
+    @staticmethod
+    def verify_token(token: str) -> int:
+        """Verify a JWT and return its user id."""
+        if not jwt_config.secret:
+            raise AuthError("JWT 密钥未配置")
+        try:
+            payload = jwt.decode(
+                token,
+                jwt_config.secret,
+                algorithms=[jwt_config.algorithm],
+            )
+            user_id = int(payload["sub"])
+        except (JWTError, KeyError, TypeError, ValueError) as exc:
+            raise AuthError("无效或已过期的访问令牌") from exc
+        return user_id
+
+    @staticmethod
     def register(username: str, password: str, role: UserRole = UserRole.USER) -> User:
         if not username or not password:
             raise AuthError("用户名和密码不能为空")
+        if len(password.encode("utf-8")) > 72:
+            raise AuthError("密码 UTF-8 编码后不能超过 72 字节")
         conn = get_connection()
         try:
             dao = UserDao(conn)
@@ -52,7 +85,7 @@ class AuthService:
             raise AuthError("账户已被注销")
         if user.status is UserStatus.BANKRUPT:
             raise AuthError("账户已破产，请联系管理员重置")
-        return AuthResult(user=user)
+        return AuthResult(user=user, token=AuthService.issue_token(user))
 
     @staticmethod
     def reset_bankrupt(user_id: int) -> None:

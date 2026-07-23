@@ -8,13 +8,12 @@
   4. 触发收盘钩子 on_close（清算/计息/强平）
 """
 
-import math
+import logging
 import random
 import threading
 import time
 from dataclasses import dataclass
 from decimal import Decimal
-from queue import Queue
 
 import src.dao as dao
 from src.config.settings import app_config
@@ -22,7 +21,7 @@ from src.config.settings import app_config
 
 @dataclass
 class MarketEvent:
-    """行情线程向 UI 推送的事件。"""
+    """Event emitted by the market engine after a state change."""
     kind: str            # "close" | "paused" | "resumed"
     trade_date: int = 0
     stock_id: int = 0
@@ -30,8 +29,9 @@ class MarketEvent:
 
 
 class MarketEngine:
-    def __init__(self, event_queue: Queue | None = None, seed: int | None = None) -> None:
-        self.event_queue = event_queue
+    def __init__(self, event_callback=None, seed: int | None = None) -> None:
+        # Web 模式由行情线程调用同步回调 cb(MarketEvent)。实现方负责线程安全。
+        self.event_callback = event_callback
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
         self._paused = threading.Event()
@@ -99,24 +99,29 @@ class MarketEngine:
         for h in self._on_close_handlers:
             h(self._current_date)
 
-        if self.event_queue:
-            self.event_queue.put(MarketEvent(kind="close", trade_date=self._current_date))
+        evt = MarketEvent(kind="close", trade_date=self._current_date)
+        if self.event_callback:
+            try:
+                self.event_callback(evt)
+            except Exception:
+                # 推送失败不应中断行情主循环
+                logging.getLogger(__name__).exception("推送行情事件失败")
 
     # —— GBM 核心 ——
     def _gbm_next(self, price: Decimal, mu: Decimal, sigma: Decimal,
                  dt: Decimal = Decimal(1)) -> Decimal:
         """S(t+dt) = S(t) * exp((mu - 0.5 sigma^2) dt + sigma sqrt(dt) Z)。"""
-        z = self._rng.gauss(0, 1)
-        drift = float(mu) - 0.5 * float(sigma) ** 2
-        diffusion = float(sigma) * math.sqrt(float(dt)) * z
-        exponent = drift * float(dt) + diffusion
-        return float(price) * math.exp(exponent)
+        z = Decimal(str(self._rng.gauss(0, 1)))
+        drift = mu - Decimal("0.5") * sigma ** 2
+        diffusion = sigma * dt.sqrt() * z
+        exponent = drift * dt + diffusion
+        return price * exponent.exp()
 
     @staticmethod
-    def _apply_limit(new_price: float, prev_close: Decimal) -> Decimal:
+    def _apply_limit(new_price: Decimal, prev_close: Decimal) -> Decimal:
         """涨跌停钳制：±daily_limit。返回 Decimal（按分取整）。"""
-        limit = float(app_config.daily_limit)
-        up = float(prev_close) * (1 + limit)
-        down = float(prev_close) * (1 - limit)
+        limit = app_config.daily_limit
+        up = prev_close * (Decimal(1) + limit)
+        down = prev_close * (Decimal(1) - limit)
         clamped = max(down, min(up, new_price))
-        return Decimal(str(clamped)).quantize(Decimal("0.01"))
+        return clamped.quantize(Decimal("0.01"))

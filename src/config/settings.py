@@ -1,7 +1,7 @@
 """配置加载。从环境变量与 system_config 表读取参数。"""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 
@@ -15,6 +15,39 @@ class DbConfig:
 
 
 db_config = DbConfig()
+
+
+@dataclass
+class JwtConfig:
+    secret: str = os.getenv("STOCKMARKET_JWT_SECRET", "")
+    algorithm: str = "HS256"
+    expire_hours: int = int(os.getenv("STOCKMARKET_JWT_EXPIRE_HOURS", "2"))
+
+
+jwt_config = JwtConfig()
+
+
+def validate_runtime_config() -> None:
+    """Validate secrets that must be supplied by the deployment environment."""
+    if not jwt_config.secret:
+        raise RuntimeError("必须设置环境变量 STOCKMARKET_JWT_SECRET")
+
+
+@dataclass
+class WebConfig:
+    # 开发期放开跨域；生产由 Nginx 同源代理
+    cors_origins: list[str] = field(
+        default_factory=lambda: [
+            origin.strip()
+            for origin in os.getenv("STOCKMARKET_CORS_ORIGINS", "*").split(",")
+            if origin.strip()
+        ]
+    )
+    host: str = os.getenv("STOCKMARKET_WEB_HOST", "0.0.0.0")
+    port: int = int(os.getenv("STOCKMARKET_WEB_PORT", "8000"))
+
+
+web_config = WebConfig()
 
 
 @dataclass

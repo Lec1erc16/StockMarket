@@ -1,17 +1,17 @@
-"""StockMarket 程序入口。
+"""StockMarket Web API entry point."""
 
-启动流程：
-  1. 从 system_config 加载参数（失败则用默认）
-  2. 创建 Tk 应用并运行
-"""
+import uvicorn
 
-from src.config import load_from_db
-from src.gui import App
+from src.config import web_config
 
 
 def main() -> None:
-    load_from_db()
-    App().run()
+    uvicorn.run(
+        "src.api.main:app",
+        host=web_config.host,
+        port=web_config.port,
+        reload=False,
+    )
 
 
 if __name__ == "__main__":
