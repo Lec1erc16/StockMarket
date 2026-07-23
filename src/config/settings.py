@@ -7,11 +7,11 @@ from decimal import Decimal
 
 @dataclass
 class DbConfig:
-    host: str = os.getenv("STOCKSIM_DB_HOST", "127.0.0.1")
-    port: int = int(os.getenv("STOCKSIM_DB_PORT", "3306"))
-    user: str = os.getenv("STOCKSIM_DB_USER", "root")
-    password: str = os.getenv("STOCKSIM_DB_PASSWORD", "")
-    database: str = os.getenv("STOCKSIM_DB_NAME", "stocksim")
+    host: str = os.getenv("STOCKMARKET_DB_HOST", "127.0.0.1")
+    port: int = int(os.getenv("STOCKMARKET_DB_PORT", "3306"))
+    user: str = os.getenv("STOCKMARKET_DB_USER", "root")
+    password: str = os.getenv("STOCKMARKET_DB_PASSWORD", "")
+    database: str = os.getenv("STOCKMARKET_DB_NAME", "stockmarket")
 
 
 db_config = DbConfig()

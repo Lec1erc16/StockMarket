@@ -1,4 +1,4 @@
-"""StockSim 程序入口。
+"""StockMarket 程序入口。
 
 启动流程：
   1. 从 system_config 加载参数（失败则用默认）

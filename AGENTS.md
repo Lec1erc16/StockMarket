@@ -1,9 +1,9 @@
-# AGENTS.md — StockSim 协作开发规范
+# AGENTS.md — StockMarket 协作开发规范
 
 > 本文件用于让 AI 助手（及新成员）快速了解项目约定，遵循后方可改代码。
 
 ## 项目概述
-StockSim 是一个股票交易模拟器（Python + MySQL + Tkinter），分 v1.0 现金交易与 v2.0 负债系统两阶段。v1.0 已预留 v2.0 扩展点，**改动时务必保持扩展点契约不被破坏**。
+StockMarket 是一个股票交易模拟器（Python + MySQL + Tkinter），分 v1.0 现金交易与 v2.0 负债系统两阶段。v1.0 已预留 v2.0 扩展点，**改动时务必保持扩展点契约不被破坏**。
 
 ## 目录结构
 ```

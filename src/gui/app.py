@@ -13,7 +13,7 @@ class App:
 
     def __init__(self) -> None:
         self.root = tk.Tk()
-        self.root.title("StockSim 股票交易模拟器")
+        self.root.title("StockMarket 股票交易模拟器")
         self.root.geometry("1100x720")
         self.event_queue: Queue = Queue()
         self.engine = MarketEngine(self.event_queue)

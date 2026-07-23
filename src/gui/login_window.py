@@ -14,7 +14,7 @@ class LoginWindow(tk.Frame):
         self._build()
 
     def _build(self) -> None:
-        ttk.Label(self, text="StockSim 登录", font=("", 16)).pack(pady=20)
+        ttk.Label(self, text="StockMarket 登录", font=("", 16)).pack(pady=20)
         form = ttk.Frame(self)
         form.pack(padx=40)
         self.var_user = tk.StringVar()

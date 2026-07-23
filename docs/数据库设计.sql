@@ -1,12 +1,12 @@
 -- ============================================================
--- StockSim 数据库设计 v1.0
+-- StockMarket 数据库设计 v1.0
 -- 兼容 v2.0 负债系统的扩展表与字段已预留（以注释标注）
 -- MySQL 8.0
 -- ============================================================
 
-DROP DATABASE IF EXISTS stocksim;
-CREATE DATABASE stocksim DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE stocksim;
+DROP DATABASE IF EXISTS stockmarket;
+CREATE DATABASE stockmarket DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE stockmarket;
 
 -- ------------------------------------------------------------
 -- 1. 系统配置表（含 v2.0 负债参数，v1.0 仅读前 6 项）
