@@ -1,0 +1,70 @@
+"""配置加载。从环境变量与 system_config 表读取参数。"""
+
+import os
+from dataclasses import dataclass
+from decimal import Decimal
+
+
+@dataclass
+class DbConfig:
+    host: str = os.getenv("STOCKSIM_DB_HOST", "127.0.0.1")
+    port: int = int(os.getenv("STOCKSIM_DB_PORT", "3306"))
+    user: str = os.getenv("STOCKSIM_DB_USER", "root")
+    password: str = os.getenv("STOCKSIM_DB_PASSWORD", "")
+    database: str = os.getenv("STOCKSIM_DB_NAME", "stocksim")
+
+
+db_config = DbConfig()
+
+
+@dataclass
+class AppConfig:
+    # v1.0
+    init_cash: Decimal = Decimal("1000000")
+    bankrupt_threshold: Decimal = Decimal("0.50")
+    commission_rate: Decimal = Decimal("0.0003")
+    commission_min: Decimal = Decimal("5")
+    stamp_duty: Decimal = Decimal("0.0005")
+    daily_limit: Decimal = Decimal("0.10")
+    time_speed: int = 60            # 真实秒数 = 1 虚拟交易日
+    # [v2.0 预留] v1.0 不读取
+    max_leverage: Decimal = Decimal("2.0")
+    margin_call_line: Decimal = Decimal("1.10")
+    finance_rate: Decimal = Decimal("0.06")
+    short_rate: Decimal = Decimal("0.08")
+
+
+app_config = AppConfig()
+
+
+def load_from_db() -> None:
+    """启动时从 system_config 表覆盖默认配置（v1.0 仅读前 7 项）。"""
+    from src.dao import ConfigDao, get_connection
+    conn = get_connection()
+    try:
+        cfg = ConfigDao(conn)
+        mapping = {
+            "init_cash": "init_cash",
+            "bankrupt_threshold": "bankrupt_threshold",
+            "commission_rate": "commission_rate",
+            "commission_min": "commission_min",
+            "stamp_duty": "stamp_duty",
+            "daily_limit": "daily_limit",
+        }
+        for attr, key in mapping.items():
+            val = cfg.get(key)
+            if val is None:
+                continue
+            current = getattr(app_config, attr)
+            if isinstance(current, Decimal):
+                setattr(app_config, attr, Decimal(val))
+            else:
+                setattr(app_config, attr, int(val))
+        speed = cfg.get("time_speed")
+        if speed:
+            app_config.time_speed = int(speed)
+    except Exception:
+        # 配置表可能尚未初始化（建库前），保留默认值
+        pass
+    finally:
+        conn.close()

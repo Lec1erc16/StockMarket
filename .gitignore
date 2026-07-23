@@ -1,0 +1,108 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ===== 虚拟环境 =====
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+.python-version
+
+# ===== 测试与覆盖率 =====
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+pytest_cache/
+htmlcov/
+
+# ===== 类型检查 / 静态分析 =====
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+
+# ===== IDE / 编辑器 =====
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+*.sublime-workspace
+*.sublime-project
+
+# ===== Jupyter =====
+.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# ===== 环境 / 密钥（敏感信息不入库）=====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.ini
+db.ini
+local_settings.py
+
+# ===== 数据库 =====
+*.sqlite3
+*.db
+*.sql.bak
+
+# ===== 日志 / 临时文件 =====
+*.log
+logs/
+*.out
+*.pid
+
+# ===== StockSim 导出文件 =====
+exports/
+*.csv
+!docs/*.csv
+
+# ===== 打包 / 发布 =====
+*.tar.gz
+*.zip
+
+# ===== 操作系统 =====
+.DS_Store
+.AppleDouble
+.LSOverride
+ehthumbs.db
+ehthumbs_vista.db
