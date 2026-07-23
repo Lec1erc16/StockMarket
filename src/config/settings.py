@@ -3,6 +3,13 @@
 import os
 from dataclasses import dataclass, field
 from decimal import Decimal
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+
+# Load local development values without overriding variables injected by the OS.
+load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
 
 
 @dataclass
@@ -27,20 +34,12 @@ class JwtConfig:
 jwt_config = JwtConfig()
 
 
-@dataclass(frozen=True)
-class PasswordConfig:
-    # 32 ASCII characters: project name + BLAKE marker + random suffix.
-    # This is a public domain-separation salt, not a secret key.
-    project_salt: str = "StockMarketBLAKEpajfVdNklPS8T6f9"
-
-
-password_config = PasswordConfig()
-
-
 def validate_runtime_config() -> None:
     """Validate secrets that must be supplied by the deployment environment."""
     if not jwt_config.secret:
         raise RuntimeError("必须设置环境变量 STOCKMARKET_JWT_SECRET")
+    if len(jwt_config.secret.encode("utf-8")) < 32:
+        raise RuntimeError("STOCKMARKET_JWT_SECRET 必须至少包含 32 字节")
 
 
 @dataclass

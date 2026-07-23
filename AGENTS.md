@@ -44,7 +44,7 @@ main.py      入口
 - 异常：services 层抛业务异常，API 层转换为统一 HTTP 错误响应，禁止吞没。
 - 行情线程通过 `event_callback` 与 WebSocket Hub 通信；跨线程进入 asyncio 必须使用线程安全调度。
 - JWT 密钥必须从 `STOCKMARKET_JWT_SECRET` 读取，禁止硬编码或提交 `.env`。
-- 密码固定项目盐为 32 位 `StockMarketBLAKEpajfVdNklPS8T6f9`，用于 BLAKE2b 域分离；不得移除 bcrypt 内嵌的逐用户随机盐。
+- 密码预哈希密钥只允许读取 `STOCKMARKET_JWT_SECRET`；随后必须继续使用 bcrypt 逐用户随机盐。修改 JWT 密钥会使已有密码无法验证。
 - 开发期允许跨域；生产期必须配置明确来源并通过 Nginx 使用 HTTPS/WSS。
 
 ## 测试要求

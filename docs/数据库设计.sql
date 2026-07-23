@@ -44,7 +44,7 @@ CREATE TABLE users (
     id              INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
     username        VARCHAR(50)   NOT NULL UNIQUE,
     pwd_hash        VARCHAR(255)  NOT NULL,
-    salt            VARCHAR(64)   NOT NULL COMMENT '固定项目盐；bcrypt随机盐已内嵌于pwd_hash',
+    salt            VARCHAR(64)   NOT NULL COMMENT 'bcrypt逐用户随机盐副本；验证时从pwd_hash自动解析',
     role            ENUM('user','admin') NOT NULL DEFAULT 'user',
     cash            DECIMAL(18,2) NOT NULL DEFAULT 0,
     margin_enabled  TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '[v2.0]是否开启负债，v1.0恒0',

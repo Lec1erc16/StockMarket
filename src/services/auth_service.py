@@ -8,7 +8,7 @@ from jose import JWTError, jwt
 
 from src.dao import UserDao, get_connection
 from src.models import User, UserRole, UserStatus
-from src.config.settings import app_config, jwt_config, password_config
+from src.config.settings import app_config, jwt_config
 
 
 class AuthError(Exception):
@@ -24,12 +24,17 @@ class AuthResult:
 class AuthService:
     @staticmethod
     def _prepare_password(password: str) -> bytes:
-        """Domain-separate a password with BLAKE2b before bcrypt hashing."""
+        """Pre-hash a password with the environment-provided JWT secret."""
         if not password:
             raise AuthError("密码不能为空")
+        if not jwt_config.secret:
+            raise AuthError("JWT 密钥未配置")
+        secret_key = hashlib.blake2b(
+            jwt_config.secret.encode("utf-8"), digest_size=32
+        ).digest()
         return hashlib.blake2b(
             password.encode("utf-8"),
-            key=password_config.project_salt.encode("ascii"),
+            key=secret_key,
             digest_size=32,
         ).hexdigest().encode("ascii")
 
@@ -80,7 +85,7 @@ class AuthService:
             uid = dao.create(
                 username,
                 pwd_hash,
-                password_config.project_salt,
+                salt.decode(),
                 role,
                 app_config.init_cash,
             )
