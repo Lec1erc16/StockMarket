@@ -73,3 +73,5 @@ pip install -r requirements.txt
 # 先执行 docs/数据库设计.sql 建库
 python main.py
 ```
+
+### huaan 本地开发环境已于 2026年7月 成功配置通关！
