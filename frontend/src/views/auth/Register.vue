@@ -133,6 +133,7 @@ async function handleRegister() {
 
 .login-card {
   width: 400px;
+  max-width: 90vw;
   padding: 40px;
   background: #fff;
   border-radius: 12px;

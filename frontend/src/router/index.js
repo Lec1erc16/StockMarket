@@ -86,7 +86,17 @@ const router = createRouter({
   routes
 })
 
-router.beforeEach((to, from, next) => {
+let appReady = false
+
+router.beforeEach(async (to, from, next) => {
+  if (!appReady) {
+    const authStore = useAuthStore()
+    if (authStore.token) {
+      await authStore.fetchMe()
+    }
+    appReady = true
+  }
+
   const authStore = useAuthStore()
 
   if (to.meta.requiresAuth && !authStore.token) {

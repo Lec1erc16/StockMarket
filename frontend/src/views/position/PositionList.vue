@@ -30,7 +30,7 @@
         <el-card shadow="never" class="stat-card">
           <div class="stat-label">收益率</div>
           <div class="stat-value" :class="roi >= 0 ? 'price-up' : 'price-down'">
-            {{ (roi * 100).toFixed(2) }}%
+            {{ Number(roi).toFixed(2) }}%
           </div>
         </el-card>
       </el-col>

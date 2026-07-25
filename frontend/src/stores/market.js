@@ -7,7 +7,12 @@ export const useMarketStore = defineStore('market', () => {
   const connected = ref(false)
 
   function updateStocks(stockList, date) {
-    stocks.value = stockList
+    const byId = new Map(stocks.value.map(s => [s.id, s]))
+    for (const s of stockList) {
+      const existing = byId.get(s.id)
+      byId.set(s.id, existing ? { ...existing, ...s } : s)
+    }
+    stocks.value = Array.from(byId.values())
     if (date !== undefined) tradeDate.value = date
   }
 

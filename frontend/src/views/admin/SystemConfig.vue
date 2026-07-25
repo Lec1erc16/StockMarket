@@ -143,10 +143,17 @@ async function loadConfig() {
   }
 }
 
+const V1_KEYS = [
+  'init_cash', 'bankrupt_threshold', 'commission_rate', 'commission_min',
+  'stamp_duty', 'daily_limit', 'time_speed'
+]
+
 async function saveConfig() {
   saving.value = true
   try {
-    await updateConfig(config)
+    const payload = {}
+    for (const k of V1_KEYS) { payload[k] = config[k] }
+    await updateConfig(payload)
     ElMessage.success('配置已保存')
   } catch (e) {
     // handled by interceptor

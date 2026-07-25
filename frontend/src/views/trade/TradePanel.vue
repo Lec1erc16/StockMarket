@@ -207,10 +207,12 @@ async function submitOrder() {
       `手续费: ¥${formatMoney(data.fee)}`
     )
 
-    // update user cash
-    if (data.total_assets !== undefined) {
-      authStore.updateCash(data.total_assets)
-    }
+    // refresh cash from server
+    try {
+      const { getAssets } = await import('@/api/position')
+      const assetRes = await getAssets()
+      authStore.updateCash(assetRes.data.cash)
+    } catch { /* keep optimistic value */ }
 
     // refresh stocks
     const stockRes = await (await import('@/api/stock')).getStocks()

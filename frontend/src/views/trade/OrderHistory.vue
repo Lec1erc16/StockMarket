@@ -9,7 +9,7 @@
 
     <el-card shadow="never">
       <el-table :data="orders" stripe v-loading="loading">
-        <el-table-column prop="order_id" label="订单号" width="80" />
+        <el-table-column prop="id" label="订单号" width="80" />
         <el-table-column prop="stock_id" label="股票ID" width="80" />
         <el-table-column label="方向" width="80">
           <template #default="{ row }">
@@ -31,9 +31,6 @@
               {{ formatMoney(row.net_amount) }}
             </span>
           </template>
-        </el-table-column>
-        <el-table-column label="成交后总资产" width="140" align="right">
-          <template #default="{ row }">{{ formatMoney(row.total_assets) }}</template>
         </el-table-column>
       </el-table>
     </el-card>

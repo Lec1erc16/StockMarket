@@ -11,7 +11,7 @@ export function connectAccount(callback) {
 
   onAssetUpdate = callback
 
-  const wsBase = import.meta.env.VITE_WS_BASE || `ws://${window.location.host}`
+  const wsBase = import.meta.env.VITE_WS_BASE || `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`
   ws = new WebSocket(`${wsBase}/ws/account?token=${token}`)
 
   ws.onopen = () => {

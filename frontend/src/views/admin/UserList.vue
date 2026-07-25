@@ -62,20 +62,16 @@
     <!-- User positions dialog -->
     <el-dialog v-model="dialogVisible" :title="`${dialogUser?.username} 的持仓`" width="700px">
       <el-table :data="userPositions" stripe size="small" v-loading="positionsLoading">
-        <el-table-column prop="code" label="代码" width="100" />
-        <el-table-column prop="name" label="名称" width="120" />
+        <el-table-column prop="stock_id" label="股票ID" width="100" />
         <el-table-column prop="qty" label="数量" width="80" align="right" />
-        <el-table-column label="均价" width="100" align="right">
+        <el-table-column label="均价" width="120" align="right">
           <template #default="{ row }">{{ formatPrice(row.avg_cost) }}</template>
         </el-table-column>
-        <el-table-column label="市值" width="120" align="right">
-          <template #default="{ row }">{{ formatMoney(row.market_value) }}</template>
-        </el-table-column>
-        <el-table-column label="盈亏" width="100" align="right">
+        <el-table-column label="类型" width="100">
           <template #default="{ row }">
-            <span :class="row.unrealized_pnl >= 0 ? 'price-up' : 'price-down'">
-              {{ formatMoney(row.unrealized_pnl) }}
-            </span>
+            <el-tag size="small" :type="row.position_type === 'LONG' ? 'info' : 'warning'">
+              {{ row.position_type === 'LONG' ? '普通' : row.position_type }}
+            </el-tag>
           </template>
         </el-table-column>
       </el-table>

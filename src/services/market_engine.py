@@ -45,6 +45,17 @@ class MarketEngine:
             return
         self._stop.clear()
         self._paused.clear()
+        # 从数据库恢复当前交易日，避免与已有 quotes 冲突
+        try:
+            conn = dao.get_connection()
+            try:
+                latest = dao.QuoteDao(conn).latest_date()
+                if latest > self._current_date:
+                    self._current_date = latest
+            finally:
+                conn.close()
+        except Exception:
+            pass
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
 

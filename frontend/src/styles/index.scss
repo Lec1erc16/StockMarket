@@ -1,35 +1,65 @@
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+* { margin: 0; padding: 0; box-sizing: border-box; }
 
 html, body, #app {
   height: 100%;
   width: 100%;
-  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background: #f0f2f5;
 }
 
+// Price color classes - Red = UP, Green = DOWN (Chinese market convention)
+.price-up {
+  color: #f56c6c !important;
+  &.change-badge { background: #fef0f0; color: #f56c6c; }
+}
+
+.price-down {
+  color: #67c23a !important;
+  &.change-badge { background: #f0f9eb; color: #67c23a; }
+}
+
+.price-flat {
+  color: #909399 !important;
+  &.change-badge { background: #f4f4f5; color: #909399; }
+}
+
+// Price flash animation
+@keyframes price-flash-up {
+  0% { background-color: rgba(245, 108, 108, 0.3); }
+  100% { background-color: transparent; }
+}
+
+@keyframes price-flash-down {
+  0% { background-color: rgba(103, 194, 58, 0.3); }
+  100% { background-color: transparent; }
+}
+
+.price-flash-up { animation: price-flash-up 1s ease-out; }
+.price-flash-down { animation: price-flash-down 1s ease-out; }
+
+// Page header
 .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 20px;
 
-  h2 {
-    font-size: 20px;
-    font-weight: 600;
-    color: #303133;
-  }
+  h2 { font-size: 20px; font-weight: 600; color: #303133; margin: 0; }
 }
 
+// Stat cards
 .stat-card {
   border-radius: 8px;
+  border: 1px solid #ebeef5;
+  transition: box-shadow 0.3s;
+
+  &:hover { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); }
 
   .stat-value {
     font-size: 24px;
     font-weight: 700;
     color: #409eff;
+    font-family: 'Menlo', 'Consolas', monospace;
   }
 
   .stat-label {
@@ -39,24 +69,16 @@ html, body, #app {
   }
 }
 
-.price-up {
-  color: #f56c6c;
+.stat-card.large {
+  text-align: center;
+  padding: 24px;
+  .stat-value { font-size: 28px; }
 }
 
-.price-down {
-  color: #67c23a;
-}
-
-.price-flat {
-  color: #909399;
-}
-
+// Table enhancements
 .el-table .cell {
-  font-family: 'Menlo', 'Monaco', 'Consolas', monospace;
+  font-family: 'Menlo', 'Consolas', monospace;
 }
 
-.full-height {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
+// Monospace font for financial data
+.mono { font-family: 'Menlo', 'Monaco', 'Consolas', monospace; }

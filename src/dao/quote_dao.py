@@ -13,7 +13,7 @@ class QuoteDao:
     def insert(self, stock_id: int, trade_date: int, o, h, l, c, volume=0) -> int:
         with self.conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO quotes(stock_id, trade_date, open, high, low, close, volume) "
+                "INSERT IGNORE INTO quotes(stock_id, trade_date, open, high, low, close, volume) "
                 "VALUES(%s,%s,%s,%s,%s,%s,%s)",
                 (stock_id, trade_date, o, h, l, c, volume),
             )

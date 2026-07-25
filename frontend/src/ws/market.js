@@ -8,7 +8,7 @@ export function connectMarket() {
   const token = localStorage.getItem('token')
   if (!token) return
 
-  const wsBase = import.meta.env.VITE_WS_BASE || `ws://${window.location.host}`
+  const wsBase = import.meta.env.VITE_WS_BASE || `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`
   ws = new WebSocket(`${wsBase}/ws/market?token=${token}`)
 
   ws.onopen = () => {

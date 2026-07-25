@@ -5,7 +5,9 @@ import router from '@/router'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(localStorage.getItem('token') || '')
-  const user = ref(JSON.parse(localStorage.getItem('user') || 'null'))
+  let savedUser = null
+  try { savedUser = JSON.parse(localStorage.getItem('user')) } catch { /* ignore */ }
+  const user = ref(savedUser)
 
   const isLoggedIn = computed(() => !!token.value)
   const isAdmin = computed(() => user.value?.role === 'admin')

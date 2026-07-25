@@ -25,7 +25,7 @@
           <el-card shadow="never" class="stat-card large">
             <div class="stat-label">总资产收益率</div>
             <div class="stat-value" :class="assets.roi >= 0 ? 'price-up' : 'price-down'">
-              {{ (assets.roi * 100).toFixed(2) }}%
+              {{ Number(assets.roi).toFixed(2) }}%
             </div>
           </el-card>
         </el-col>
