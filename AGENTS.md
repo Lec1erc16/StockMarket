@@ -50,7 +50,9 @@ main.py      入口
 ## 测试要求
 核心纯逻辑必须有单元测试：
 - `FeeCalculator`（佣金/印花税/最低 5 元）
-- `MarketEngine._gbm_next`（GBM 公式）
+- 三因子行情模型（确定性市场/行业/个股因子、价格为正、按分取整）
+- 日内行情状态机（tick 0 开盘、tick 10 收盘、周末日历、暂停/恢复）
+- 行情事务与恢复（全市场 tick 原子提交、盘中重跑、收盘只提交一次）
 - `CashAccountPolicy.check_bankruptcy / liquidate`（破产阈值）
 - `AssetCalculator`（总资产/总负债=0/margin_ratio=None）
 

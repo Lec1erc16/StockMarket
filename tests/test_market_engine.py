@@ -1,5 +1,6 @@
 """MarketEngine._gbm_next 单元测试：GBM 公式与确定性种子。"""
 
+from datetime import date
 from decimal import Decimal
 
 from src.services import MarketEngine
@@ -28,3 +29,18 @@ def test_gbm_positive_price():
     engine = MarketEngine(seed=1)
     p = engine._gbm_next(Decimal(50), Decimal(-0.5), Decimal(0.8))
     assert p > 0
+
+
+def test_explicit_start_date_is_preserved():
+    engine = MarketEngine(start_date=date(2026, 7, 20))
+    assert engine._current_date == date(2026, 7, 20)
+
+
+def test_next_trading_day_skips_weekend():
+    friday = date(2026, 7, 24)
+    assert MarketEngine._next_trading_day(friday) == date(2026, 7, 27)
+
+
+def test_next_trading_day_advances_weekday():
+    monday = date(2026, 7, 20)
+    assert MarketEngine._next_trading_day(monday) == date(2026, 7, 21)

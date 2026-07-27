@@ -1,6 +1,7 @@
 """Thread-safe bridge from MarketEngine to WebSocket clients."""
 
 import asyncio
+from datetime import date
 from decimal import Decimal
 
 from fastapi import WebSocket
@@ -23,7 +24,7 @@ class WebSocketHub:
         if self.loop and self.loop.is_running():
             asyncio.run_coroutine_threadsafe(self.broadcast_close(event.trade_date), self.loop)
 
-    async def broadcast_close(self, trade_date: int) -> None:
+    async def broadcast_close(self, trade_date: date) -> None:
         market_data = await asyncio.to_thread(self._market_snapshot, trade_date)
         await self._broadcast(self.market_clients, {
             "event": "market_close",
@@ -45,7 +46,7 @@ class WebSocketHub:
                 clients.discard(websocket)
 
     @staticmethod
-    def _market_snapshot(trade_date: int) -> dict:
+    def _market_snapshot(trade_date: date) -> dict:
         conn = get_connection()
         try:
             stocks = [
@@ -60,7 +61,7 @@ class WebSocketHub:
             ]
         finally:
             conn.close()
-        return {"trade_date": trade_date, "stocks": stocks}
+        return {"trade_date": trade_date.isoformat(), "stocks": stocks}
 
     @staticmethod
     def _asset_snapshot(user_id: int) -> dict:
