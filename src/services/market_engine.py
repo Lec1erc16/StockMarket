@@ -13,6 +13,7 @@ import random
 import threading
 import time
 from dataclasses import dataclass
+from datetime import date, timedelta
 from decimal import Decimal
 
 import src.dao as dao
@@ -23,19 +24,24 @@ from src.config.settings import app_config
 class MarketEvent:
     """Event emitted by the market engine after a state change."""
     kind: str            # "close" | "paused" | "resumed"
-    trade_date: int = 0
+    trade_date: date | None = None
     stock_id: int = 0
     price: Decimal = Decimal(0)
 
 
 class MarketEngine:
-    def __init__(self, event_callback=None, seed: int | None = None) -> None:
+    def __init__(
+        self,
+        event_callback=None,
+        seed: int | None = None,
+        start_date: date | None = None,
+    ) -> None:
         # Web 模式由行情线程调用同步回调 cb(MarketEvent)。实现方负责线程安全。
         self.event_callback = event_callback
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
         self._paused = threading.Event()
-        self._current_date = 0
+        self._current_date = start_date
         self._rng = random.Random(seed)
         self._on_close_handlers: list = []
 
@@ -79,33 +85,51 @@ class MarketEngine:
             time.sleep(interval)
 
     def _advance_one_day(self) -> None:
-        self._current_date += 1
         conn = dao.get_connection()
         try:
+            qdao = dao.QuoteDao(conn)
+            trade_date = self._current_date
+            if trade_date is None:
+                latest_date = qdao.latest_date()
+                trade_date = (
+                    self._next_trading_day(latest_date)
+                    if latest_date
+                    else date(2026, 7, 20)
+                )
+                self._current_date = trade_date
+
             stocks = dao.StockDao(conn).list_all()
             sdao = dao.StockDao(conn)
-            qdao = dao.QuoteDao(conn)
             for s in stocks:
                 new_price = self._gbm_next(s.current_price, s.mu, s.sigma)
                 new_price = self._apply_limit(new_price, s.prev_close)
                 o = h = l = new_price
                 sdao.update_price(s.id, new_price, s.current_price)
-                qdao.insert(s.id, self._current_date, o, h, l, new_price)
+                qdao.insert(s.id, trade_date, o, h, l, new_price)
             conn.commit()
         finally:
             conn.close()
 
         # 触发收盘钩子（清算/计息/强平）
         for h in self._on_close_handlers:
-            h(self._current_date)
+            h(trade_date)
 
-        evt = MarketEvent(kind="close", trade_date=self._current_date)
+        evt = MarketEvent(kind="close", trade_date=trade_date)
         if self.event_callback:
             try:
                 self.event_callback(evt)
             except Exception:
                 # 推送失败不应中断行情主循环
                 logging.getLogger(__name__).exception("推送行情事件失败")
+        self._current_date = self._next_trading_day(trade_date)
+
+    @staticmethod
+    def _next_trading_day(trade_date: date) -> date:
+        """Return the next Monday-Friday simulation date."""
+        next_date = trade_date + timedelta(days=1)
+        while next_date.weekday() >= 5:
+            next_date += timedelta(days=1)
+        return next_date
 
     # —— GBM 核心 ——
     def _gbm_next(self, price: Decimal, mu: Decimal, sigma: Decimal,

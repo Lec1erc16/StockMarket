@@ -1,5 +1,6 @@
 """Market API schemas."""
 
+from datetime import date
 from decimal import Decimal
 
 from pydantic import BaseModel
@@ -16,7 +17,7 @@ class StockOut(BaseModel):
 
 
 class QuoteOut(BaseModel):
-    trade_date: int
+    trade_date: date
     open: Decimal
     high: Decimal
     low: Decimal

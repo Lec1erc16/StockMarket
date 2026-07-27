@@ -1,6 +1,6 @@
 """行情数据访问。"""
 
-from typing import Optional
+from datetime import date
 import pymysql
 
 from src.models import Quote
@@ -10,21 +10,22 @@ class QuoteDao:
     def __init__(self, conn: pymysql.connections.Connection) -> None:
         self.conn = conn
 
-    def insert(self, stock_id: int, trade_date: int, o, h, l, c, volume=0) -> int:
+    def insert(self, stock_id: int, trade_date: date, o, h, l, c, volume=0) -> int:
         with self.conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO quotes(stock_id, trade_date, open, high, low, close, volume) "
-                "VALUES(%s,%s,%s,%s,%s,%s,%s)",
+                "INSERT INTO quotes(stock_id, trade_date, open, high, low, close, volume, "
+                "tick_count, status, closed_at) "
+                "VALUES(%s,%s,%s,%s,%s,%s,%s,10,'CLOSED',NOW(6))",
                 (stock_id, trade_date, o, h, l, c, volume),
             )
         self.conn.commit()
         return cur.lastrowid
 
-    def latest_date(self) -> int:
+    def latest_date(self) -> date | None:
         with self.conn.cursor() as cur:
             cur.execute("SELECT MAX(trade_date) AS d FROM quotes")
             row = cur.fetchone()
-        return row["d"] or 0
+        return row["d"]
 
     def find_history(self, stock_id: int, limit: int = 30) -> list[Quote]:
         with self.conn.cursor() as cur:
