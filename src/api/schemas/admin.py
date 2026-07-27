@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 
 class MarketControlIn(BaseModel):
-    action: Literal["start", "pause", "resume", "step"]
+    action: Literal["start", "pause", "resume", "step", "next_tick"]
 
 
 class ConfigUpdate(BaseModel):

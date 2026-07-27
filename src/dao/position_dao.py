@@ -43,7 +43,6 @@ class PositionDao:
                 (pos.user_id, pos.stock_id, pos.qty, pos.avg_cost,
                  pos.position_type.value, pos.loan_amount, pos.interest_accrued),
             )
-        self.conn.commit()
 
     def delete(self, user_id: int, stock_id: int,
                ptype: PositionType = PositionType.LONG) -> None:
@@ -53,7 +52,6 @@ class PositionDao:
                 "AND position_type=%s",
                 (user_id, stock_id, ptype.value),
             )
-        self.conn.commit()
 
     @staticmethod
     def _to_entity(row: dict) -> Position:

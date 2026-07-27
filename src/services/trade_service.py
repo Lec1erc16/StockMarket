@@ -6,7 +6,7 @@ from decimal import Decimal
 import src.dao as dao
 from src.models import (
     Order, OrderDirection, OrderStatus, Position, PositionType, TradeType,
-    UserStatus,
+    UserStatus, MarketPhase, MarketRunMode,
 )
 from src.config.settings import app_config
 from .fee_calculator import FeeCalculator
@@ -68,14 +68,14 @@ class TradeService:
                 if user.cash < amount + fee:
                     errors.append("余额不足")
                 limit = stock.limit_up(app_config.daily_limit)
-                if price > limit:
+                if price >= limit:
                     errors.append(f"已达涨停价 {limit}，无法买入")
             else:  # SELL
                 pos = dao.PositionDao(conn).find(user_id, cmd.stock_id, PositionType.LONG)
                 if not pos or pos.qty < cmd.qty:
                     errors.append("持仓不足")
                 limit = stock.limit_down(app_config.daily_limit)
-                if price < limit:
+                if price <= limit:
                     errors.append(f"已达跌停价 {limit}，无法卖出")
             return errors
         finally:
@@ -83,11 +83,19 @@ class TradeService:
                 conn.close()
 
     def execute_trade(self, user_id: int, cmd: TradeCommand) -> TradeResult:
-        errors = self.validate(user_id, cmd)
-        if errors:
-            return TradeResult(success=False, errors=errors)
         conn = self._get_conn()
         try:
+            if cmd.trade_type is not TradeType.CASH:
+                return TradeResult(success=False, errors=["v1.0 仅支持 CASH 交易"])
+            market_state = dao.MarketStateDao(conn).get(for_update=True)
+            if (
+                market_state.phase is not MarketPhase.TRADING
+                or market_state.run_mode is not MarketRunMode.RUNNING
+            ):
+                return TradeResult(success=False, errors=["当前不在交易时段"])
+            errors = self.validate(user_id, cmd)
+            if errors:
+                return TradeResult(success=False, errors=errors)
             udao = dao.UserDao(conn)
             sdao = dao.StockDao(conn)
             pdao = dao.PositionDao(conn)
@@ -124,6 +132,8 @@ class TradeService:
                 direction=cmd.direction, trade_type=cmd.trade_type,
                 price=price, qty=cmd.qty, fee=fee, net_amount=net,
                 status=OrderStatus.FILLED,
+                trade_date=market_state.trade_date,
+                tick_no=market_state.current_tick,
             )
             oid = dao.OrderDao(conn).create(order)
 
@@ -134,6 +144,8 @@ class TradeService:
                 direction=cmd.direction.value, trade_type=cmd.trade_type,
                 price=price, qty=cmd.qty, fee=fee, net_amount=net,
                 total_assets=total_assets, total_liabilities=Decimal(0),
+                trade_date=market_state.trade_date,
+                tick_no=market_state.current_tick,
             ))
             conn.commit()
             return TradeResult(success=True, order_id=oid,

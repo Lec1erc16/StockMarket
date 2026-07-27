@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI):
     engine = MarketEngine(event_callback=websocket_hub.publish_from_thread)
     engine.on_close(process_market_close)
     app.state.market_engine = engine
-    engine.start()
+    engine.start_scheduler()
     try:
         yield
     finally:
@@ -86,7 +86,18 @@ async def unhandled_exception_handler(_: Request, exc: Exception) -> JSONRespons
 
 @app.get("/health", tags=["系统"])
 def health() -> dict:
-    return {"code": 0, "message": "ok", "data": {"service": "StockMarket"}}
+    engine = getattr(app.state, "market_engine", None)
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "service": "StockMarket",
+            "market_leader": bool(engine and engine.is_leader),
+            "market_thread_alive": bool(
+                engine and engine._thread and engine._thread.is_alive()
+            ),
+        },
+    }
 
 
 for api_router in (

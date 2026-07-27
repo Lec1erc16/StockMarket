@@ -27,7 +27,6 @@ class ConfigDao:
                 "`updated_by`=VALUES(`updated_by`), updated_at=NOW()",
                 (key, value, updated_by),
             )
-        self.conn.commit()
 
     def all(self) -> dict[str, str]:
         with self.conn.cursor() as cur:

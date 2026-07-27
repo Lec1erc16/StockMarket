@@ -1,5 +1,7 @@
 """Authenticated market and account WebSocket endpoints."""
 
+import asyncio
+
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from src.dao import UserDao, get_connection
@@ -35,6 +37,8 @@ async def market_socket(websocket: WebSocket, token: str = Query(...)) -> None:
     await websocket.accept()
     websocket_hub.market_clients.add(websocket)
     try:
+        data = await asyncio.to_thread(websocket_hub._status_snapshot)
+        await websocket.send_json({"event": "market_status", "data": data})
         while True:
             await websocket.receive_text()
     except WebSocketDisconnect:

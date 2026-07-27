@@ -30,19 +30,16 @@ class UserDao:
                 "VALUES(%s,%s,%s,%s,%s)",
                 (username, pwd_hash, salt, role.value, cash),
             )
-        self.conn.commit()
         return cur.lastrowid
 
     def update_cash(self, user_id: int, cash) -> None:
         with self.conn.cursor() as cur:
             cur.execute("UPDATE users SET cash=%s WHERE id=%s", (cash, user_id))
-        self.conn.commit()
 
     def update_status(self, user_id: int, status: UserStatus) -> None:
         with self.conn.cursor() as cur:
             cur.execute("UPDATE users SET status=%s WHERE id=%s",
                         (status.value, user_id))
-        self.conn.commit()
 
     def list_all(self) -> list[User]:
         with self.conn.cursor() as cur:

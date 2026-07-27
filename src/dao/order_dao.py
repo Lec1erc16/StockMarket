@@ -15,12 +15,12 @@ class OrderDao:
         with self.conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO orders(user_id, stock_id, direction, trade_type, "
-                "price, qty, fee, net_amount, status) "
-                "VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                "price, qty, fee, net_amount, status, trade_date, tick_no) "
+                "VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (o.user_id, o.stock_id, o.direction.value, o.trade_type.value,
-                 o.price, o.qty, o.fee, o.net_amount, o.status.value),
+                 o.price, o.qty, o.fee, o.net_amount, o.status.value,
+                 o.trade_date, o.tick_no),
             )
-        self.conn.commit()
         return cur.lastrowid
 
     def find_by_id(self, order_id: int) -> Optional[Order]:
@@ -46,4 +46,5 @@ class OrderDao:
             trade_type=TradeType(row["trade_type"]), price=row["price"],
             qty=row["qty"], fee=row["fee"], net_amount=row["net_amount"],
             status=OrderStatus(row["status"]), created_at=row["created_at"],
+            trade_date=row["trade_date"], tick_no=row["tick_no"],
         )

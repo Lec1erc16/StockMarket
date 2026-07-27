@@ -1,5 +1,6 @@
 """Stock quotes and market control routes."""
 
+from datetime import date
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -7,12 +8,26 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from src.api.deps import admin_user, current_user, get_db
 from src.api.schemas.admin import MarketControlIn
 from src.api.schemas.common import success
-from src.api.schemas.market import QuoteOut, StockOut
-from src.dao import QuoteDao, StockDao
+from src.api.schemas.market import MarketStatusOut, QuoteOut, QuoteTickOut, StockOut
+from src.dao import MarketStateDao, QuoteDao, QuoteTickDao, StockDao
 from src.models import User
+from src.services.market_engine import MarketStateError
 
 
 router = APIRouter(tags=["行情"])
+
+
+def _market_status(state) -> MarketStatusOut:
+    return MarketStatusOut(
+        trade_date=state.trade_date,
+        phase=state.phase.value,
+        run_mode=state.run_mode.value,
+        current_tick=state.current_tick,
+        can_trade=(state.phase.value == "TRADING" and state.run_mode.value == "RUNNING"),
+        next_action_at=state.next_action_at,
+        remaining_wait_ms=state.remaining_wait_ms,
+        version=state.version,
+    )
 
 
 def _stock_out(stock) -> StockOut:
@@ -73,6 +88,35 @@ def stock_kline(
     return success(data)
 
 
+@router.get("/stocks/{stock_id}/ticks")
+def stock_ticks(
+    stock_id: int,
+    trade_date: date | None = None,
+    _: User = Depends(current_user),
+    conn=Depends(get_db),
+) -> dict:
+    if not StockDao(conn).find_by_id(stock_id):
+        raise HTTPException(status_code=404, detail="股票不存在")
+    target_date = trade_date or MarketStateDao(conn).get().trade_date
+    items = [
+        QuoteTickOut(
+            tick_no=tick.tick_no,
+            price=tick.price,
+            limit_state=tick.limit_state.value,
+            occurred_at=tick.occurred_at,
+        ).model_dump()
+        for tick in QuoteTickDao(conn).find_by_stock_date(stock_id, target_date)
+    ]
+    return success({"stock_id": stock_id, "trade_date": target_date, "items": items})
+
+
+@router.get("/market/status")
+def market_status(
+    _: User = Depends(current_user), conn=Depends(get_db)
+) -> dict:
+    return success(_market_status(MarketStateDao(conn).get()).model_dump())
+
+
 @router.post("/market/control")
 def control_market(
     body: MarketControlIn,
@@ -80,5 +124,13 @@ def control_market(
     _: User = Depends(admin_user),
 ) -> dict:
     engine = request.app.state.market_engine
-    getattr(engine, body.action)()
-    return success({"action": body.action})
+    try:
+        state = getattr(engine, body.action)()
+    except MarketStateError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if state is None:
+        state = engine.status()
+    return success({
+        "action": body.action,
+        "market": _market_status(state).model_dump(),
+    })

@@ -2,6 +2,7 @@
 
 import os
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -68,7 +69,17 @@ class AppConfig:
     commission_min: Decimal = Decimal("5")
     stamp_duty: Decimal = Decimal("0.0005")
     daily_limit: Decimal = Decimal("0.10")
-    time_speed: int = 60            # 真实秒数 = 1 虚拟交易日
+    market_start_date: date = date(2026, 7, 20)
+    market_session_seconds: int = 300
+    market_tick_seconds: int = 30
+    market_ticks_per_day: int = 10
+    market_close_seconds: int = 60
+    market_weekend_extra_seconds: int = 120
+    market_base_seed: int = 20260720
+    market_factor_weight: Decimal = Decimal("0.50")
+    industry_factor_weight: Decimal = Decimal("0.25")
+    stock_factor_weight: Decimal = Decimal("0.25")
+    trading_days_per_year: int = 252
     # [v2.0 预留] v1.0 不读取
     max_leverage: Decimal = Decimal("2.0")
     margin_call_line: Decimal = Decimal("1.10")
@@ -80,11 +91,12 @@ app_config = AppConfig()
 
 
 def load_from_db() -> None:
-    """启动时从 system_config 表覆盖默认配置（v1.0 仅读前 7 项）。"""
+    """Load and validate v1.1 configuration from the database."""
     from src.dao import ConfigDao, get_connection
     conn = get_connection()
     try:
         cfg = ConfigDao(conn)
+        updates: dict[str, object] = {}
         mapping = {
             "init_cash": "init_cash",
             "bankrupt_threshold": "bankrupt_threshold",
@@ -99,14 +111,61 @@ def load_from_db() -> None:
                 continue
             current = getattr(app_config, attr)
             if isinstance(current, Decimal):
-                setattr(app_config, attr, Decimal(val))
+                updates[attr] = Decimal(val)
             else:
-                setattr(app_config, attr, int(val))
-        speed = cfg.get("time_speed")
-        if speed:
-            app_config.time_speed = int(speed)
-    except Exception:
-        # 配置表可能尚未初始化（建库前），保留默认值
-        pass
+                updates[attr] = int(val)
+        decimal_mapping = {
+            "market_factor_weight": "market_factor_weight",
+            "industry_factor_weight": "industry_factor_weight",
+            "stock_factor_weight": "stock_factor_weight",
+        }
+        for attr, key in decimal_mapping.items():
+            value = cfg.get(key)
+            if value is not None:
+                updates[attr] = Decimal(value)
+
+        int_mapping = {
+            "market_session_seconds": "market_session_seconds",
+            "market_tick_seconds": "market_tick_seconds",
+            "market_ticks_per_day": "market_ticks_per_day",
+            "market_close_seconds": "market_close_seconds",
+            "market_weekend_extra_seconds": "market_weekend_extra_seconds",
+            "market_base_seed": "market_base_seed",
+            "trading_days_per_year": "trading_days_per_year",
+        }
+        for attr, key in int_mapping.items():
+            value = cfg.get(key)
+            if value is not None:
+                updates[attr] = int(value)
+
+        start_date = cfg.get("market_start_date")
+        if start_date:
+            updates["market_start_date"] = date.fromisoformat(start_date)
+
+        ticks_per_day = int(
+            updates.get("market_ticks_per_day", app_config.market_ticks_per_day)
+        )
+        tick_seconds = int(
+            updates.get("market_tick_seconds", app_config.market_tick_seconds)
+        )
+        session_seconds = int(
+            updates.get("market_session_seconds", app_config.market_session_seconds)
+        )
+        if ticks_per_day != 10:
+            raise ValueError("v1.1 固定每天 10 个价格 tick")
+        if session_seconds != tick_seconds * ticks_per_day:
+            raise ValueError("market_session_seconds 必须等于 tick 秒数乘每日 tick 数")
+        factor_total = sum(
+            (
+                Decimal(updates.get("market_factor_weight", app_config.market_factor_weight)),
+                Decimal(updates.get("industry_factor_weight", app_config.industry_factor_weight)),
+                Decimal(updates.get("stock_factor_weight", app_config.stock_factor_weight)),
+            ),
+            Decimal(0),
+        )
+        if factor_total != Decimal(1):
+            raise ValueError("三因子方差权重之和必须为 1")
+        for attr, value in updates.items():
+            setattr(app_config, attr, value)
     finally:
         conn.close()

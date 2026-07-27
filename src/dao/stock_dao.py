@@ -28,14 +28,34 @@ class StockDao:
             rows = cur.fetchall()
         return [self._to_entity(r) for r in rows]
 
+    def list_all_for_update(self) -> list[Stock]:
+        with self.conn.cursor() as cur:
+            cur.execute("SELECT * FROM stocks ORDER BY id FOR UPDATE")
+            rows = cur.fetchall()
+        return [self._to_entity(row) for row in rows]
+
     def update_price(self, stock_id: int, current_price, prev_close) -> None:
         with self.conn.cursor() as cur:
             cur.execute(
                 "UPDATE stocks SET current_price=%s, prev_close=%s, "
-                "updated_at=NOW() WHERE id=%s",
+                "updated_at=NOW(6) WHERE id=%s",
                 (current_price, prev_close, stock_id),
             )
-        self.conn.commit()
+
+    def update_current_price(self, stock_id: int, current_price) -> None:
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "UPDATE stocks SET current_price=%s, updated_at=NOW(6) WHERE id=%s",
+                (current_price, stock_id),
+            )
+
+    def prepare_open(self, stock_id: int, open_price, prev_close) -> None:
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "UPDATE stocks SET current_price=%s, prev_close=%s, "
+                "updated_at=NOW(6) WHERE id=%s",
+                (open_price, prev_close, stock_id),
+            )
 
     @staticmethod
     def _to_entity(row: dict) -> Stock:
@@ -44,4 +64,10 @@ class StockDao:
             industry=row["industry"], current_price=row["current_price"],
             init_price=row["init_price"], mu=row["mu"], sigma=row["sigma"],
             prev_close=row["prev_close"], updated_at=row["updated_at"],
+            market=row.get("market", "CN"),
+            market_beta=row.get("market_beta", 1),
+            industry_beta=row.get("industry_beta", 1),
+            benchmark_date=row.get("benchmark_date"),
+            benchmark_open=row.get("benchmark_open", 0),
+            benchmark_prev_close=row.get("benchmark_prev_close", 0),
         )

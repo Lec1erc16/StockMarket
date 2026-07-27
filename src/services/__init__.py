@@ -16,11 +16,12 @@ from .fee_calculator import FeeCalculator
 from .close_hooks import hook_interest_accrual, hook_margin_call
 from .export_service import ExportService
 from .market_close_service import process_market_close
+from .three_factor_model import ThreeFactorPriceModel
 
 __all__ = [
     "AuthService", "MarketEngine", "TradeService", "TradeCommand",
     "TradeResult", "ValidationError", "AssetCalculator",
     "LiquidationPolicy", "CashAccountPolicy", "get_liquidation_policy",
     "FeeCalculator", "hook_interest_accrual", "hook_margin_call",
-    "ExportService", "process_market_close",
+    "ExportService", "process_market_close", "ThreeFactorPriceModel",
 ]

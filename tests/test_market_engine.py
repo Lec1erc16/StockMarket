@@ -44,3 +44,8 @@ def test_next_trading_day_skips_weekend():
 def test_next_trading_day_advances_weekday():
     monday = date(2026, 7, 20)
     assert MarketEngine._next_trading_day(monday) == date(2026, 7, 21)
+
+
+def test_next_trading_day_skips_full_weekend():
+    saturday = date(2026, 7, 25)
+    assert MarketEngine._next_trading_day(saturday) == date(2026, 7, 27)
