@@ -20,7 +20,7 @@ def _authenticate(token: str) -> int:
         user = UserDao(conn).find_by_id(user_id)
     finally:
         conn.close()
-    if not user or not user.can_trade:
+    if not user or not user.can_authenticate:
         raise ValueError("账户不可用")
     return user_id
 

@@ -34,5 +34,9 @@ class User:
         return self.role is UserRole.ADMIN
 
     @property
+    def can_authenticate(self) -> bool:
+        return self.status is not UserStatus.DISABLED
+
+    @property
     def can_trade(self) -> bool:
         return self.status is UserStatus.ACTIVE

@@ -28,6 +28,14 @@ class PositionDao:
             rows = cur.fetchall()
         return [self._to_entity(r) for r in rows]
 
+    def has_any(self, user_id: int) -> bool:
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "SELECT 1 FROM positions WHERE user_id=%s LIMIT 1",
+                (user_id,),
+            )
+            return cur.fetchone() is not None
+
     def list_all(self) -> list[Position]:
         with self.conn.cursor() as cur:
             cur.execute("SELECT * FROM positions ORDER BY user_id, stock_id")
