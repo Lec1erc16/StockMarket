@@ -35,8 +35,14 @@ def current_user(
         user = UserDao(conn).find_by_id(user_id)
     finally:
         conn.close()
-    if not user or not user.can_trade:
+    if not user or not user.can_authenticate:
         raise HTTPException(status_code=401, detail="账户不可用")
+    return user
+
+
+def tradable_user(user: User = Depends(current_user)) -> User:
+    if not user.can_trade:
+        raise HTTPException(status_code=403, detail="破产账户禁止交易")
     return user
 
 

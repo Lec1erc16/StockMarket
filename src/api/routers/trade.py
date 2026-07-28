@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from src.api.deps import current_user, get_db
+from src.api.deps import current_user, get_db, tradable_user
 from src.api.schemas.common import success
 from src.api.schemas.trade import OrderIn, OrderOut
 from src.dao import OrderDao
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/orders", tags=["交易"])
 
 @router.post("")
 def create_order(
-    body: OrderIn, user: User = Depends(current_user), conn=Depends(get_db)
+    body: OrderIn, user: User = Depends(tradable_user), conn=Depends(get_db)
 ) -> dict:
     command = TradeCommand(
         direction=OrderDirection(body.direction),

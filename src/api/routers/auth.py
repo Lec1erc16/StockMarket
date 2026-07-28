@@ -6,7 +6,7 @@ from src.api.deps import current_user
 from src.api.schemas.auth import LoginIn, RegisterIn, TokenOut, UserOut
 from src.api.schemas.common import success
 from src.models import User
-from src.services.auth_service import AuthError, AuthService
+from src.services.auth_service import AuthConflictError, AuthError, AuthService
 
 
 router = APIRouter(prefix="/auth", tags=["认证"])
@@ -26,6 +26,8 @@ def _user_out(user: User) -> UserOut:
 def register(body: RegisterIn) -> dict:
     try:
         user = AuthService.register(body.username, body.password)
+    except AuthConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except AuthError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return success(_user_out(user).model_dump())

@@ -8,6 +8,7 @@ from src.api.schemas.common import success
 from src.dao import ConfigDao, PositionDao, TradeLogDao, UserDao
 from src.models import User
 from src.services import AuthService
+from src.services.auth_service import AuthConflictError, AuthNotFoundError
 
 
 router = APIRouter(prefix="/admin", tags=["管理员"])
@@ -70,9 +71,12 @@ def disable_user(
 def reset_user(
     user_id: int, _: User = Depends(admin_user), conn=Depends(get_db)
 ) -> dict:
-    if not UserDao(conn).find_by_id(user_id):
-        raise HTTPException(status_code=404, detail="用户不存在")
-    AuthService.reset_bankrupt(user_id)
+    try:
+        AuthService.reset_bankrupt(conn, user_id)
+    except AuthNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except AuthConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return success(message="账户已重置")
 
 

@@ -16,9 +16,24 @@ class UserDao:
             row = cur.fetchone()
         return self._to_entity(row) if row else None
 
+    def find_by_id_for_update(self, user_id: int) -> Optional[User]:
+        with self.conn.cursor() as cur:
+            cur.execute("SELECT * FROM users WHERE id=%s FOR UPDATE", (user_id,))
+            row = cur.fetchone()
+        return self._to_entity(row) if row else None
+
     def find_by_username(self, username: str) -> Optional[User]:
         with self.conn.cursor() as cur:
             cur.execute("SELECT * FROM users WHERE username=%s", (username,))
+            row = cur.fetchone()
+        return self._to_entity(row) if row else None
+
+    def find_admin_for_update(self) -> Optional[User]:
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "SELECT * FROM users WHERE role=%s ORDER BY id LIMIT 1 FOR UPDATE",
+                (UserRole.ADMIN.value,),
+            )
             row = cur.fetchone()
         return self._to_entity(row) if row else None
 
@@ -30,8 +45,14 @@ class UserDao:
                 "VALUES(%s,%s,%s,%s,%s)",
                 (username, pwd_hash, salt, role.value, cash),
             )
-        self.conn.commit()
         return cur.lastrowid
+
+    def reset_account(self, user_id: int, cash) -> None:
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET status=%s, cash=%s WHERE id=%s",
+                (UserStatus.ACTIVE.value, cash, user_id),
+            )
 
     def update_cash(self, user_id: int, cash) -> None:
         with self.conn.cursor() as cur:

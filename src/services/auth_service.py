@@ -4,14 +4,23 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import hashlib
 import bcrypt
+import pymysql
 from jose import JWTError, jwt
 
-from src.dao import UserDao, get_connection
+from src.dao import PositionDao, UserDao, get_connection
 from src.models import User, UserRole, UserStatus
 from src.config.settings import app_config, jwt_config
 
 
 class AuthError(Exception):
+    pass
+
+
+class AuthConflictError(AuthError):
+    pass
+
+
+class AuthNotFoundError(AuthError):
     pass
 
 
@@ -22,6 +31,15 @@ class AuthResult:
 
 
 class AuthService:
+    @staticmethod
+    def _normalize_credentials(username: str, password: str) -> str:
+        username = username.strip()
+        if not 3 <= len(username) <= 50:
+            raise AuthError("用户名长度必须为 3 到 50 个字符")
+        if not 6 <= len(password) <= 128:
+            raise AuthError("密码长度必须为 6 到 128 个字符")
+        return username
+
     @staticmethod
     def _prepare_password(password: str) -> bytes:
         """Pre-hash a password with the environment-provided JWT secret."""
@@ -69,19 +87,17 @@ class AuthService:
         return user_id
 
     @staticmethod
-    def register(username: str, password: str, role: UserRole = UserRole.USER) -> User:
-        if not username or not password:
-            raise AuthError("用户名和密码不能为空")
-        if len(password) > 128:
-            raise AuthError("密码不能超过 128 个字符")
-        conn = get_connection()
+    def _register_with_connection(
+        conn, username: str, password: str, role: UserRole
+    ) -> User:
+        username = AuthService._normalize_credentials(username, password)
+        dao = UserDao(conn)
+        if dao.find_by_username(username):
+            raise AuthConflictError("用户名已存在")
+        salt = bcrypt.gensalt()
+        prepared = AuthService._prepare_password(password)
+        pwd_hash = bcrypt.hashpw(prepared, salt).decode()
         try:
-            dao = UserDao(conn)
-            if dao.find_by_username(username):
-                raise AuthError("用户名已存在")
-            salt = bcrypt.gensalt()
-            prepared = AuthService._prepare_password(password)
-            pwd_hash = bcrypt.hashpw(prepared, salt).decode()
             uid = dao.create(
                 username,
                 pwd_hash,
@@ -89,8 +105,45 @@ class AuthService:
                 role,
                 app_config.init_cash,
             )
-            user = dao.find_by_id(uid)
+        except pymysql.err.IntegrityError as exc:
+            if exc.args and exc.args[0] == 1062:
+                raise AuthConflictError("用户名已存在") from exc
+            raise
+        user = dao.find_by_id(uid)
+        if not user:
+            raise AuthError("用户创建失败")
+        return user
+
+    @staticmethod
+    def register(username: str, password: str, role: UserRole = UserRole.USER) -> User:
+        conn = get_connection()
+        try:
+            user = AuthService._register_with_connection(
+                conn, username, password, role
+            )
+            conn.commit()
             return user
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    @staticmethod
+    def initialize_admin(username: str, password: str) -> User:
+        """Create the first administrator and refuse later bootstrap attempts."""
+        conn = get_connection()
+        try:
+            if UserDao(conn).find_admin_for_update():
+                raise AuthConflictError("管理员账户已经存在")
+            user = AuthService._register_with_connection(
+                conn, username, password, UserRole.ADMIN
+            )
+            conn.commit()
+            return user
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             conn.close()
 
@@ -106,19 +159,24 @@ class AuthService:
         prepared = AuthService._prepare_password(password)
         if not bcrypt.checkpw(prepared, user.pwd_hash.encode()):
             raise AuthError("密码错误")
-        if user.status is UserStatus.DISABLED:
+        if not user.can_authenticate:
             raise AuthError("账户已被注销")
-        if user.status is UserStatus.BANKRUPT:
-            raise AuthError("账户已破产，请联系管理员重置")
         return AuthResult(user=user, token=AuthService.issue_token(user))
 
     @staticmethod
-    def reset_bankrupt(user_id: int) -> None:
-        """管理员重置破产账户：状态置 ACTIVE，资金回填初始资金。"""
-        conn = get_connection()
+    def reset_bankrupt(conn, user_id: int) -> None:
+        """Reset an empty bankrupt account in the caller's transaction."""
         try:
             dao = UserDao(conn)
-            dao.update_status(user_id, UserStatus.ACTIVE)
-            dao.update_cash(user_id, app_config.init_cash)
-        finally:
-            conn.close()
+            user = dao.find_by_id_for_update(user_id)
+            if not user:
+                raise AuthNotFoundError("用户不存在")
+            if user.status is not UserStatus.BANKRUPT:
+                raise AuthConflictError("只能重置已破产账户")
+            if PositionDao(conn).has_any(user_id):
+                raise AuthConflictError("破产账户仍有持仓，不能重置")
+            dao.reset_account(user_id, app_config.init_cash)
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
