@@ -153,14 +153,39 @@ def load_from_db() -> None:
         )
         if ticks_per_day != 10:
             raise ValueError("v1.1 固定每天 10 个价格 tick")
+        if tick_seconds <= 0 or session_seconds <= 0:
+            raise ValueError("行情 tick 和交易日时长必须为正数")
         if session_seconds != tick_seconds * ticks_per_day:
             raise ValueError("market_session_seconds 必须等于 tick 秒数乘每日 tick 数")
-        factor_total = sum(
-            (
-                Decimal(updates.get("market_factor_weight", app_config.market_factor_weight)),
-                Decimal(updates.get("industry_factor_weight", app_config.industry_factor_weight)),
-                Decimal(updates.get("stock_factor_weight", app_config.stock_factor_weight)),
+        close_seconds = int(
+            updates.get("market_close_seconds", app_config.market_close_seconds)
+        )
+        weekend_extra_seconds = int(
+            updates.get(
+                "market_weekend_extra_seconds",
+                app_config.market_weekend_extra_seconds,
+            )
+        )
+        trading_days = int(
+            updates.get("trading_days_per_year", app_config.trading_days_per_year)
+        )
+        if close_seconds < 0 or weekend_extra_seconds < 0:
+            raise ValueError("收盘和周末额外等待时间不能为负数")
+        if trading_days <= 0:
+            raise ValueError("每年交易日数必须为正数")
+        factor_values = (
+            Decimal(updates.get("market_factor_weight", app_config.market_factor_weight)),
+            Decimal(
+                updates.get(
+                    "industry_factor_weight", app_config.industry_factor_weight
+                )
             ),
+            Decimal(updates.get("stock_factor_weight", app_config.stock_factor_weight)),
+        )
+        if any(value < 0 for value in factor_values):
+            raise ValueError("三因子方差权重不能为负数")
+        factor_total = sum(
+            factor_values,
             Decimal(0),
         )
         if factor_total != Decimal(1):

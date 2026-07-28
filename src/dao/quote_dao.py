@@ -51,12 +51,24 @@ class QuoteDao:
             )
             return cur.rowcount
 
-    def delete_open_date(self, trade_date: date) -> None:
+    def delete_open_date(self, trade_date: date) -> int:
         with self.conn.cursor() as cur:
             cur.execute(
                 "DELETE FROM quotes WHERE trade_date=%s AND status='OPEN'",
                 (trade_date,),
             )
+            return cur.rowcount
+
+    def count_by_date(self, trade_date: date, status: QuoteStatus | None = None) -> int:
+        sql = "SELECT COUNT(*) AS count FROM quotes WHERE trade_date=%s"
+        params: tuple = (trade_date,)
+        if status is not None:
+            sql += " AND status=%s"
+            params = (trade_date, status.value)
+        with self.conn.cursor() as cur:
+            cur.execute(sql, params)
+            row = cur.fetchone()
+        return int(row["count"])
 
     def find_by_date(self, trade_date: date) -> list[Quote]:
         with self.conn.cursor() as cur:
@@ -83,10 +95,11 @@ class QuoteDao:
             row = cur.fetchone()
         return row["d"]
 
-    def latest_closed_date(self) -> date | None:
+    def latest_date_before(self, trade_date: date) -> date | None:
         with self.conn.cursor() as cur:
             cur.execute(
-                "SELECT MAX(trade_date) AS d FROM quotes WHERE status='CLOSED'"
+                "SELECT MAX(trade_date) AS d FROM quotes WHERE trade_date<%s",
+                (trade_date,),
             )
             row = cur.fetchone()
         return row["d"]

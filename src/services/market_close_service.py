@@ -9,7 +9,7 @@ from .close_hooks import hook_interest_accrual, hook_margin_call
 from .liquidation_policy import get_liquidation_policy
 
 
-def process_market_close(trade_date: date, conn=None) -> None:
+def process_market_close(trade_date: date, conn=None, stop_event=None) -> None:
     """Run interest, margin-call, and bankruptcy policies for active users."""
     owns_connection = conn is None
     if owns_connection:
@@ -20,8 +20,14 @@ def process_market_close(trade_date: date, conn=None) -> None:
             if user.status is UserStatus.ACTIVE
         ]
         for user in users:
+            if stop_event is not None and stop_event.is_set():
+                raise RuntimeError("行情收盘已取消")
             hook_interest_accrual(user, trade_date)
+            if stop_event is not None and stop_event.is_set():
+                raise RuntimeError("行情收盘已取消")
             hook_margin_call(user, trade_date)
+            if stop_event is not None and stop_event.is_set():
+                raise RuntimeError("行情收盘已取消")
             get_liquidation_policy(
                 user,
                 AssetCalculator(conn),

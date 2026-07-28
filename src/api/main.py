@@ -14,6 +14,7 @@ from src.api.routers import admin, auth, export, market, position, trade
 from src.api.ws.hub import websocket_hub
 from src.api.ws.routes import router as websocket_router
 from src.config import load_from_db, validate_runtime_config, web_config
+from src.dao import MarketStateDao, get_connection
 from src.services import MarketEngine, process_market_close
 
 
@@ -25,11 +26,11 @@ async def lifespan(app: FastAPI):
     engine = MarketEngine(event_callback=websocket_hub.publish_from_thread)
     engine.on_close(process_market_close)
     app.state.market_engine = engine
-    engine.start_scheduler()
     try:
+        engine.start_scheduler()
         yield
     finally:
-        engine.stop()
+        await asyncio.to_thread(engine.stop)
 
 
 app = FastAPI(
@@ -93,11 +94,41 @@ def health() -> dict:
         "data": {
             "service": "StockMarket",
             "market_leader": bool(engine and engine.is_leader),
-            "market_thread_alive": bool(
-                engine and engine._thread and engine._thread.is_alive()
-            ),
+            "market_thread_alive": bool(engine and engine.scheduler_alive),
+            "market_scheduler_error": engine.scheduler_error if engine else None,
         },
     }
+
+
+@app.get("/ready", tags=["系统"])
+def readiness():
+    """Report whether a live market leader is available for safe trading."""
+    engine = getattr(app.state, "market_engine", None)
+    try:
+        conn = get_connection()
+        try:
+            leader_owner, ready_owner = (
+                MarketStateDao(conn).market_authority_owners()
+            )
+        finally:
+            conn.close()
+    except Exception:
+        leader_owner = None
+        ready_owner = None
+    ready = leader_owner is not None and ready_owner == leader_owner
+    payload = {
+        "code": 0 if ready else 5,
+        "message": "ready" if ready else "market scheduler unavailable",
+        "data": {
+            "service": "StockMarket",
+            "market_leader_available": leader_owner is not None,
+            "market_ready_available": ready_owner is not None,
+            "market_leader": bool(engine and engine.is_leader),
+            "market_thread_alive": bool(engine and engine.scheduler_alive),
+            "market_scheduler_error": engine.scheduler_error if engine else None,
+        },
+    }
+    return JSONResponse(status_code=200 if ready else 503, content=payload)
 
 
 for api_router in (
