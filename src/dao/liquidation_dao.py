@@ -1,5 +1,7 @@
 """破产清算记录数据访问。"""
 
+from datetime import date
+
 import pymysql
 
 
@@ -8,14 +10,13 @@ class LiquidationDao:
         self.conn = conn
 
     def insert(self, user_id: int, total_assets, threshold, cash_before,
-               reason: str) -> int:
+               reason: str, trade_date: date) -> int:
         with self.conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO liquidations(user_id, total_assets, threshold, "
-                "cash_before, reason) VALUES(%s,%s,%s,%s,%s)",
-                (user_id, total_assets, threshold, cash_before, reason),
+                "cash_before, reason, trade_date) VALUES(%s,%s,%s,%s,%s,%s)",
+                (user_id, total_assets, threshold, cash_before, reason, trade_date),
             )
-        self.conn.commit()
         return cur.lastrowid
 
     def list_by_user(self, user_id: int) -> list[dict]:

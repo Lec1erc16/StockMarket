@@ -1,6 +1,7 @@
 """委托/成交订单实体。"""
 
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from datetime import datetime
 from enum import Enum
@@ -33,3 +34,5 @@ class Order:
     net_amount: Decimal = Decimal(0)
     status: OrderStatus = OrderStatus.FILLED
     created_at: datetime | None = None
+    trade_date: date | None = None
+    tick_no: int = 0

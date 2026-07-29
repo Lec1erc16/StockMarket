@@ -15,12 +15,11 @@ class TradeLogDao:
             cur.execute(
                 "INSERT INTO trade_log(user_id, stock_id, direction, trade_type, "
                 "price, qty, fee, net_amount, total_assets, total_liabilities, "
-                "trade_date) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                "trade_date, tick_no) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (t.user_id, t.stock_id, t.direction, t.trade_type.value,
                  t.price, t.qty, t.fee, t.net_amount, t.total_assets,
-                 t.total_liabilities, t.trade_date),
+                  t.total_liabilities, t.trade_date, t.tick_no),
             )
-        self.conn.commit()
         return cur.lastrowid
 
     def list_by_user(self, user_id: int, limit: int = 200) -> list[TradeLog]:
@@ -46,5 +45,6 @@ class TradeLogDao:
             price=row["price"], qty=row["qty"], fee=row["fee"],
             net_amount=row["net_amount"], total_assets=row["total_assets"],
             total_liabilities=row["total_liabilities"], trade_date=row["trade_date"],
+            tick_no=row["tick_no"],
             created_at=row["created_at"],
         )

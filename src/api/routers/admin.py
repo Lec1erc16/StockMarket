@@ -63,6 +63,7 @@ def disable_user(
     if not UserDao(conn).find_by_id(user_id):
         raise HTTPException(status_code=404, detail="用户不存在")
     UserDao(conn).soft_delete(user_id)
+    conn.commit()
     return success(message="用户已注销")
 
 
@@ -87,7 +88,26 @@ def update_config(
     admin: User = Depends(admin_user),
     conn=Depends(get_db),
 ) -> dict:
+    allowed_keys = {
+        "init_cash",
+        "bankrupt_threshold",
+        "commission_rate",
+        "commission_min",
+        "stamp_duty",
+        "daily_limit",
+    }
+    unknown_keys = set(body.values) - allowed_keys
+    if unknown_keys:
+        raise HTTPException(
+            status_code=422,
+            detail=f"不允许修改配置项: {', '.join(sorted(unknown_keys))}",
+        )
     config = ConfigDao(conn)
-    for key, value in body.values.items():
-        config.set(key, value, admin.id)
+    try:
+        for key, value in body.values.items():
+            config.set(key, value, admin.id)
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     return success(message="配置已更新，部分参数重启后生效")

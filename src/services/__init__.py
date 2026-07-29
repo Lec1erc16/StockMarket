@@ -6,6 +6,7 @@ LiquidationPolicy 的契约定义。
 
 from .auth_service import AuthService
 from .market_engine import MarketEngine
+from .market_clock import MarketClock, SystemMarketClock
 from .trade_service import TradeService, TradeCommand, TradeResult, ValidationError
 from .asset_calculator import AssetCalculator
 from .liquidation_policy import (
@@ -16,11 +17,13 @@ from .fee_calculator import FeeCalculator
 from .close_hooks import hook_interest_accrual, hook_margin_call
 from .export_service import ExportService
 from .market_close_service import process_market_close
+from .three_factor_model import ThreeFactorPriceModel
 
 __all__ = [
-    "AuthService", "MarketEngine", "TradeService", "TradeCommand",
+    "AuthService", "MarketEngine", "MarketClock", "SystemMarketClock",
+    "TradeService", "TradeCommand",
     "TradeResult", "ValidationError", "AssetCalculator",
     "LiquidationPolicy", "CashAccountPolicy", "get_liquidation_policy",
     "FeeCalculator", "hook_interest_accrual", "hook_margin_call",
-    "ExportService", "process_market_close",
+    "ExportService", "process_market_close", "ThreeFactorPriceModel",
 ]

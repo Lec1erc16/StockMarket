@@ -90,7 +90,11 @@ class AuthService:
                 app_config.init_cash,
             )
             user = dao.find_by_id(uid)
+            conn.commit()
             return user
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             conn.close()
 
@@ -120,5 +124,9 @@ class AuthService:
             dao = UserDao(conn)
             dao.update_status(user_id, UserStatus.ACTIVE)
             dao.update_cash(user_id, app_config.init_cash)
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             conn.close()

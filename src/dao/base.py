@@ -19,6 +19,9 @@ def get_connection() -> pymysql.connections.Connection:
         charset="utf8mb4",
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=False,
+        connect_timeout=3,
+        read_timeout=10,
+        write_timeout=10,
     )
 
 

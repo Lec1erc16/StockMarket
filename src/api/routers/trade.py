@@ -7,7 +7,7 @@ from src.api.schemas.common import success
 from src.api.schemas.trade import OrderIn, OrderOut
 from src.dao import OrderDao
 from src.models import OrderDirection, User
-from src.services import AssetCalculator, TradeCommand, TradeService
+from src.services import TradeCommand, TradeService
 
 
 router = APIRouter(prefix="/orders", tags=["交易"])
@@ -24,12 +24,19 @@ def create_order(
     )
     result = TradeService(conn).execute_trade(user.id, command)
     if not result.success:
-        raise HTTPException(status_code=400, detail=result.errors)
+        status_code = 400
+        if result.errors == ["行情服务不可用，暂不能交易"]:
+            status_code = 503
+        elif result.errors == ["行情繁忙，请稍后重试"]:
+            status_code = 503
+        elif result.errors == ["行情服务已切换，请重新下单"]:
+            status_code = 409
+        raise HTTPException(status_code=status_code, detail=result.errors)
     payload = OrderOut(
         order_id=result.order_id,
         net_amount=result.net_amount,
         fee=result.fee,
-        total_assets=AssetCalculator(conn).total_assets(user.id),
+        total_assets=result.total_assets,
     )
     return success(payload.model_dump())
 
