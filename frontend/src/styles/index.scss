@@ -1,0 +1,62 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  height: 100%;
+  width: 100%;
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+
+  h2 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #303133;
+  }
+}
+
+.stat-card {
+  border-radius: 8px;
+
+  .stat-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: #409eff;
+  }
+
+  .stat-label {
+    font-size: 13px;
+    color: #909399;
+    margin-top: 4px;
+  }
+}
+
+.price-up {
+  color: #f56c6c;
+}
+
+.price-down {
+  color: #67c23a;
+}
+
+.price-flat {
+  color: #909399;
+}
+
+.el-table .cell {
+  font-family: 'Menlo', 'Monaco', 'Consolas', monospace;
+}
+
+.full-height {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
